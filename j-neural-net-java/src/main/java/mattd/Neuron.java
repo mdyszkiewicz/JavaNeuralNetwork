@@ -34,6 +34,10 @@ public class Neuron {
         return weightedInputs.stream().map(Pair::getValue).collect(Collectors.toList());
     }
 
+    public TransformationFunction getTransformationFunction() {
+        return transformationFunction;
+    }
+
     public void setBias(Double bias) {
         this.bias = bias;
     }
@@ -72,12 +76,18 @@ public class Neuron {
 
     public interface TransformationFunction extends Function<Double, Double> {
 
+        Double getDerivativeValue(Double argument);
     }
 
     public static class SigmoidFunction implements TransformationFunction {
         @Override
         public Double apply(Double value) {
             return 1 / (1 + Math.exp(-value));
+        }
+
+        @Override
+        public Double getDerivativeValue(Double argument) {
+            return apply(argument) * (1 - apply(argument));
         }
     }
     
@@ -86,6 +96,11 @@ public class Neuron {
         @Override
         public Double apply(Double value) {
             return value;
+        }
+
+        @Override
+        public Double getDerivativeValue(Double argument) {
+            return 1.0;
         }
     }
 }

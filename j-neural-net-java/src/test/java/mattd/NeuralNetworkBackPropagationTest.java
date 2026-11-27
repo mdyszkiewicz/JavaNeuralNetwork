@@ -21,7 +21,7 @@ public class NeuralNetworkBackPropagationTest {
         NeuralNetwork neuralNetwork = new NeuralNetwork(Arrays.asList(1, 1));
 
         // when
-        neuralNetwork.train(inputs, expected, 50, 0.1);
+        neuralNetwork.train(inputs, expected, 150, 0.1);
 
         // then
         neuralNetwork.setInput(Collections.singletonList(1.0));
@@ -43,7 +43,7 @@ public class NeuralNetworkBackPropagationTest {
         NeuralNetwork neuralNetwork = new NeuralNetwork(Arrays.asList(1, 1));
 
         // when
-        neuralNetwork.train(inputs, expected, 50, 0.1);
+        neuralNetwork.train(inputs, expected, 150, 0.1);
 
         // then
         neuralNetwork.setInput(Collections.singletonList(1.0));
@@ -65,7 +65,7 @@ public class NeuralNetworkBackPropagationTest {
         NeuralNetwork neuralNetwork = new NeuralNetwork(Arrays.asList(1, 1));
 
         // when
-        neuralNetwork.train(inputs, expected, 50, 0.1);
+        neuralNetwork.train(inputs, expected, 150, 0.1);
 
         // then
         neuralNetwork.setInput(Collections.singletonList(1.0));
@@ -86,7 +86,7 @@ public class NeuralNetworkBackPropagationTest {
         NeuralNetwork neuralNetwork = new NeuralNetwork(Arrays.asList(1, 1));
 
         // when
-        neuralNetwork.train(inputs, expected, 50, 0.1);
+        neuralNetwork.train(inputs, expected, 150, 0.1);
 
         // then
         neuralNetwork.setInput(Collections.singletonList(1.0));

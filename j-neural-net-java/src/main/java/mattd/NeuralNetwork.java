@@ -110,14 +110,14 @@ public class NeuralNetwork {
                 Neuron outputNeuron = lastLayer.get(neuronNumber);
                 // calculate dc/do = 2(o - expectedOutput)
                 Double gradientOfCostFunctionVsOutput = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
-                // TODO: - here we need to add the derivative with respect to the transformation function!
-
-                // calculate do/dw for each weight (it's simply input form previous layer) (o = i*w + b) so do/dw = i
+                // do/da where o - output from neuron (transformationFunction(a)), a = the line function underneath, the basic neuron output i*w + b
+                Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getTransformationFunction().getDerivativeValue(outputNeuron.getValue());
+                // calculate da/dw for each weight (it's simply input form previous layer) (a = i*w + b) so da/dw = i
                 List<Double> valuesFromPreviousLayer = layeredNeurons.get(layeredNeurons.size() - 1).stream().map(Neuron::getValue).collect(Collectors.toList());
-                // do/db (bias is a constant so it's derivative is always 1)
+                // da/db (bias is a constant so it's derivative is always 1)
                 Double biasDerivative = 1.0;
-                gradient = valuesFromPreviousLayer.stream().map(value -> value * gradientOfCostFunctionVsOutput).collect(Collectors.toList());
-                gradient.add(biasDerivative * gradientOfCostFunctionVsOutput);
+                gradient = valuesFromPreviousLayer.stream().map(value -> value * gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative).collect(Collectors.toList());
+                gradient.add(biasDerivative * gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative);
                 logDebug("Calculated gradient: ", gradient.stream().map(Object::toString).collect(Collectors.joining(", ")));
 
                 outputNeuron.applyGradient(gradient, learningRate);

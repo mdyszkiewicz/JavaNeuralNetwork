@@ -21,9 +21,13 @@ public class Neuron {
 
 
     public Double getValue() {
-        return transformationFunction.apply(weightedInputs.stream()
+        return transformationFunction.apply(getValueWithoutActivationFunction());
+    }
+
+    public double getValueWithoutActivationFunction() {
+        return weightedInputs.stream()
                 .mapToDouble(weightedNeuron -> weightedNeuron.getRight() * weightedNeuron.getLeft().getValue())
-                .reduce(Double::sum).orElse(0.0) + getBias());
+                .reduce(Double::sum).orElse(0.0) + getBias();
     }
 
     public Double getBias() {

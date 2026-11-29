@@ -27,10 +27,10 @@ public class NeuralNetwork {
             int prevLayer = layerNumber - 1;
             layeredNeurons.put(layerNumber, createNeurons(
                     getDesiredSizeOfLayer(layerNumber, layerSizes),
-                    () -> Neuron.NeuronBuilder.createNeuronWithInputs(layeredNeurons.get(prevLayer).stream().map(
+                    () -> Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(layeredNeurons.get(prevLayer).stream().map(
                                     (Function<Neuron, Pair<Neuron, Double>>)
                                             previousLeyerNeuron -> new MutablePair<>(previousLeyerNeuron, Math.random()))
-                            .collect(Collectors.toList()), Math.random())));
+                            .collect(Collectors.toList()), Math.random(), Neuron.NeuronBuilder.DEFAULT_ACTIVATION_FUNCTION)));
         }
 
     }
@@ -111,7 +111,7 @@ public class NeuralNetwork {
                 // calculate dc/do = 2(o - expectedOutput)
                 Double gradientOfCostFunctionVsOutput = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
                 // do/da where o - output from neuron (transformationFunction(a)), a = the line function underneath, the basic neuron output i*w + b
-                Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getTransformationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());
+                Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getActivationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());
                 // calculate da/dw for each weight (it's simply input form previous layer) (a = i*w + b) so da/dw = i
                 List<Double> valuesFromPreviousLayer = layeredNeurons.get(layeredNeurons.size() - 1).stream().map(Neuron::getValue).collect(Collectors.toList());
                 // da/db (bias is a constant so it's derivative is always 1)

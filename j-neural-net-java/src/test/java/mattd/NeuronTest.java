@@ -34,7 +34,7 @@ class NeuronTest {
         List<Pair<Neuron, Double>> inputs = Arrays.asList(
                 createInputNeuron(0.0, 0.4),
                 createInputNeuron(1.0, 0.2));
-        Neuron neuron = Neuron.NeuronBuilder.createNeuronWithInputsUsingOutputTransformingFunction(inputs, 0.5, new Neuron.TransparentValue());
+        Neuron neuron = Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(inputs, 0.5, new Neuron.TransparentValue());
 
         // when
         Double value = neuron.getValue();
@@ -45,6 +45,6 @@ class NeuronTest {
 
     private static @NonNull ImmutablePair<Neuron, Double> createInputNeuron(double inputValue, double weight) {
         return new ImmutablePair<>(Neuron.NeuronBuilder
-                .createNeuronWithValueUsingOutputTransformingFunction(inputValue, new Neuron.TransparentValue()), weight);
+                .createNeuronWithValue(inputValue), weight);
     }
 }

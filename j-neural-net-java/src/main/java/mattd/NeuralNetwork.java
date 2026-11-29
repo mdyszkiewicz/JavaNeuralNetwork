@@ -14,6 +14,7 @@ import java.util.stream.IntStream;
 
 public class NeuralNetwork {
 
+    public static final int MINIMUM_LAYER_SIZE = 2;
     private final Map<Integer, List<Neuron>> layeredNeurons;
 
     public NeuralNetwork(List<Integer> layerSizes){
@@ -39,10 +40,17 @@ public class NeuralNetwork {
 
     @SafeVarargs
     public NeuralNetwork(List<Neuron>... neurons){
+        vetoBadArgument(neurons);
         layeredNeurons = new HashMap<>();
         int i = 1;
         for (List<Neuron> neuron : neurons) {
             layeredNeurons.put(i++, neuron);
+        }
+    }
+
+    private static void vetoBadArgument(List<Neuron>[] neurons) {
+        if (neurons == null || neurons.length < MINIMUM_LAYER_SIZE){
+            throw new RuntimeException("Layer sizes must be greater than 1 (and non null)");
         }
     }
 
@@ -65,7 +73,7 @@ public class NeuralNetwork {
     }
 
     private void vetoNotEnoughLayers(List<Integer> layerSizes) {
-        if (layerSizes == null || layerSizes.size() < 2) {
+        if (layerSizes == null || layerSizes.size() < MINIMUM_LAYER_SIZE) {
             throw new RuntimeException("Layer sizes must be greater than 1 (and non null)");
         }
     }

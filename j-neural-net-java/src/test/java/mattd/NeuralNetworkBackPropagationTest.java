@@ -28,7 +28,6 @@ public class NeuralNetworkBackPropagationTest {
         assertEquals(0, Math.round(neuralNetwork.forwardPropagation().get(0)));
         neuralNetwork.setInput(Collections.singletonList(0.0));
         assertEquals(1, Math.round(neuralNetwork.forwardPropagation().get(0)));
-
     }
 
     @Test

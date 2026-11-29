@@ -7,6 +7,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
+import java.util.stream.Stream;
 
 public class Neuron {
     private final List<Pair<Neuron, Double>> weightedInputs;
@@ -26,7 +28,7 @@ public class Neuron {
 
     public double getValueWithoutActivationFunction() {
         return weightedInputs.stream()
-                .mapToDouble(weightedNeuron -> weightedNeuron.getRight() * weightedNeuron.getLeft().getValue())
+                .map(weightedNeuron -> weightedNeuron.getRight() * weightedNeuron.getLeft().getValue())
                 .reduce(Double::sum).orElse(0.0) + getBias();
     }
 
@@ -56,8 +58,10 @@ public class Neuron {
 
     public static class NeuronBuilder {
 
-        public static final SigmoidFunction DEFAULT_ACTIVATION_FUNCTION = new SigmoidFunction();
-        public static final TransparentValue TRANSPARENT_ACTIVATION_FUNCTION = new TransparentValue();
+        public static final ActivationFunction SIGMOID_FUNCTION = new SigmoidFunction();
+        public static final ActivationFunction SOFTPLUS_FUNCTION = new SoftPlusFunction();
+        public static final ActivationFunction DEFAULT_ACTIVATION_FUNCTION = SIGMOID_FUNCTION;
+        public static final ActivationFunction TRANSPARENT_ACTIVATION_FUNCTION = new TransparentValue();
 
         public static Neuron createNeuronWithInputs(List<Pair<Neuron, Double>> weightedInputs, Double bias) {
             return createNeuronWithInputsUsingActivationFunction(weightedInputs, bias, DEFAULT_ACTIVATION_FUNCTION);
@@ -72,7 +76,7 @@ public class Neuron {
          * @param value - input value
          * @return the input neuron
          */
-        public static Neuron createNeuronWithValue(Double value) {
+        public static Neuron createInputNeuronWithValue(Double value) {
             // it has no other inputs - so it's inputs is empty (list) and it passes the value only (without changes - using the transparent function)
             return createNeuronWithInputsUsingActivationFunction(Collections.emptyList(), value, TRANSPARENT_ACTIVATION_FUNCTION);
         }
@@ -81,9 +85,9 @@ public class Neuron {
 
 
     public interface ActivationFunction extends Function<Double, Double> {
-
         Double getDerivativeValue(Double argument);
     }
+
 
     public static class SigmoidFunction implements ActivationFunction {
         @Override
@@ -96,14 +100,23 @@ public class Neuron {
             return apply(argument) * (1 - apply(argument));
         }
     }
-    
 
+    public static class SoftPlusFunction implements ActivationFunction {
+        @Override
+        public Double apply(Double value) {
+            return Math.log(1+Math.exp(value));
+        }
+
+        @Override
+        public Double getDerivativeValue(Double argument) {
+            return 1 / (1 + Math.exp(-argument));
+        }
+    }
     public static class TransparentValue implements ActivationFunction {
         @Override
         public Double apply(Double value) {
             return value;
         }
-
         @Override
         public Double getDerivativeValue(Double argument) {
             return 1.0;

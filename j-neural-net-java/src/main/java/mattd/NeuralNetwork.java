@@ -16,12 +16,15 @@ public class NeuralNetwork {
 
     private final Map<Integer, List<Neuron>> layeredNeurons;
 
-    public NeuralNetwork(List<Integer> layerSizes) {
+    public NeuralNetwork(List<Integer> layerSizes){
+        this(layerSizes, Neuron.NeuronBuilder.DEFAULT_ACTIVATION_FUNCTION);
+    }
+    public NeuralNetwork(List<Integer> layerSizes, Neuron.ActivationFunction activationFunction) {
         vetoNotEnoughLayers(layerSizes);
         layeredNeurons = new HashMap<>();
         // initial ("input") neurons
         layeredNeurons.put(1, createNeurons(
-                getDesiredSizeOfLayer(1, layerSizes), () -> Neuron.NeuronBuilder.createNeuronWithValue(Math.random())));
+                getDesiredSizeOfLayer(1, layerSizes), () -> Neuron.NeuronBuilder.createInputNeuronWithValue(Math.random())));
 
         for (int layerNumber = 2; layerNumber <= layerSizes.size(); layerNumber++) {
             int prevLayer = layerNumber - 1;
@@ -30,9 +33,8 @@ public class NeuralNetwork {
                     () -> Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(layeredNeurons.get(prevLayer).stream().map(
                                     (Function<Neuron, Pair<Neuron, Double>>)
                                             previousLeyerNeuron -> new MutablePair<>(previousLeyerNeuron, Math.random()))
-                            .collect(Collectors.toList()), Math.random(), Neuron.NeuronBuilder.DEFAULT_ACTIVATION_FUNCTION)));
+                            .collect(Collectors.toList()), Math.random(), activationFunction)));
         }
-
     }
 
     private Integer getDesiredSizeOfLayer(int layerNo, List<Integer> layerSizes) {

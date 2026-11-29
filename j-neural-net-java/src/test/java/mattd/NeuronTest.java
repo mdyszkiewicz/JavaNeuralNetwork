@@ -45,6 +45,6 @@ class NeuronTest {
 
     private static @NonNull ImmutablePair<Neuron, Double> createInputNeuron(double inputValue, double weight) {
         return new ImmutablePair<>(Neuron.NeuronBuilder
-                .createNeuronWithValue(inputValue), weight);
+                .createInputNeuronWithValue(inputValue), weight);
     }
 }

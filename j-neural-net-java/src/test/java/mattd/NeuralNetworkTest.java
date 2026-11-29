@@ -57,7 +57,8 @@ public class NeuralNetworkTest {
 
     @Test
     public void getInvalidNetworkSize() {
-        assertThrows(RuntimeException.class, () -> new NeuralNetwork(null));
+        assertThrows(RuntimeException.class, () -> new NeuralNetwork((List<Integer>) null));
+        assertThrows(RuntimeException.class, () -> new NeuralNetwork((List<Neuron>) null));
         assertThrows(RuntimeException.class, () -> new NeuralNetwork(Collections.singletonList(16)));
     }
 

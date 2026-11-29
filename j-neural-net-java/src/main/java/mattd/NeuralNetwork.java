@@ -37,6 +37,15 @@ public class NeuralNetwork {
         }
     }
 
+    @SafeVarargs
+    public NeuralNetwork(List<Neuron>... neurons){
+        layeredNeurons = new HashMap<>();
+        int i = 1;
+        for (List<Neuron> neuron : neurons) {
+            layeredNeurons.put(i++, neuron);
+        }
+    }
+
     private Integer getDesiredSizeOfLayer(int layerNo, List<Integer> layerSizes) {
         return layerSizes.get(layerNo - 1); // size of layer is a list - it's index is @-1
     }

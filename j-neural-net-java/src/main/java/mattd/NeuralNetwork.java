@@ -107,6 +107,7 @@ public class NeuralNetwork {
     public void train(Double[][] inputs, Double[][] expectedOutputs, int iterations, Double learningRate) {
         for (int iter = 1; iter <= iterations; iter++) {
             logDebug("Iteration: ", String.valueOf(iter));
+            // TODO: seems like we're using always one example (training data) - it's more common to use batches (many inputs at a time)
             // 1. choose input and expected output
             Double[] input = inputs[iter % inputs.length];
             Double[] expectedOutput = expectedOutputs[iter % expectedOutputs.length];
@@ -127,7 +128,7 @@ public class NeuralNetwork {
             List<Double> gradient;
             for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
                 Neuron outputNeuron = lastLayer.get(neuronNumber);
-                // calculate dc/do = 2(o - expectedOutput)
+                // calculate dc/do = 2(o - expectedOutput)  | also known as -2(observed-predicted) where observed=expectedOutput and predicted=o (output)
                 Double gradientOfCostFunctionVsOutput = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
                 // do/da where o - output from neuron (transformationFunction(a)), a = the line function underneath, the basic neuron output i*w + b
                 Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getActivationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());

@@ -66,7 +66,7 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
         Neuron neuron2 = createNeuronUsingInputWeightAndBias(input, -3.53, 0.57);
         // except in the last layer
         Neuron neuron3 = Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(
-                Arrays.asList(pair(neuron1, 1.0), pair(neuron2, 1.3)),
+                Arrays.asList(pair(neuron1, 0.36), pair(neuron2, 0.63)),
                 0.0, Neuron.NeuronBuilder.TRANSPARENT_ACTIVATION_FUNCTION
         );
         NeuralNetwork neuralNetwork = new NeuralNetwork(asList(input), Arrays.asList(neuron1, neuron2), asList(neuron3));

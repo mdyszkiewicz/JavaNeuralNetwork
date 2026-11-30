@@ -5,16 +5,20 @@ import com.google.common.collect.Maps;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 
 public class NeuralNetwork {
 
     public static final int MINIMUM_LAYER_SIZE = 2;
+    public static final Logger LOGGER = LoggerFactory.getLogger(NeuralNetwork.class);
     private final Map<Integer, List<Neuron>> layeredNeurons;
 
     public NeuralNetwork(List<Integer> layerSizes){
@@ -105,13 +109,14 @@ public class NeuralNetwork {
     }
 
     public void train(Double[][] inputs, Double[][] expectedOutputs, int iterations, Double learningRate) {
+
         for (int iter = 1; iter <= iterations; iter++) {
             logDebug("Iteration: ", String.valueOf(iter));
             // TODO: seems like we're using always one example (training data) - it's more common to use batches (many inputs at a time)
             // 1. choose input and expected output
             Double[] input = inputs[iter % inputs.length];
             Double[] expectedOutput = expectedOutputs[iter % expectedOutputs.length];
-            logDebug("Inputs, Outputs ", Arrays.asList(input.length, expectedOutput.length).stream().map(Object::toString).collect(Collectors.joining(", ")));
+            logDebug("Inputs, Outputs ", Stream.of(input.length, expectedOutput.length).map(Object::toString).collect(Collectors.joining(", ")));
             setInput(Arrays.asList(input));
 
             // 3. calculate gradient
@@ -119,10 +124,13 @@ public class NeuralNetwork {
             logSingleSampleCalculationResults(lastLayer, expectedOutput);
             List<Double> gradient;
             for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
+                // C - cost function (sum of squared residuals)
+                // Out - output of the neuron
+                // a - function coming into the neuron (before it's activation function)
                 Neuron outputNeuron = lastLayer.get(neuronNumber);
-                // calculate dc/do = 2(o - expectedOutput)  | also known as -2(observed-predicted) where observed=expectedOutput and predicted=o (output)
+                // calculate dC/dOut = 2(Out - expectedOutput)  | also known as -2(observed-predicted) where observed=expectedOutput and predicted=Out
                 Double gradientOfCostFunctionVsOutput = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
-                // do/da where o - output from neuron (transformationFunction(a)), a = the line function underneath, the basic neuron output i*w + b
+                // dOut/da where Out - output from neuron (transformationFunction(a)), a = the line function underneath, sum of the basic neuron outputs i*w + b
                 Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getActivationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());
                 // calculate da/dw for each weight (it's simply input form previous layer) (a = i*w + b) so da/dw = i
                 List<Double> valuesFromPreviousLayer = layeredNeurons.get(layeredNeurons.size() - 1).stream().map(Neuron::getValue).collect(Collectors.toList());
@@ -154,6 +162,6 @@ public class NeuralNetwork {
 
 
     private void logDebug(String prefix, String variable) {
-        System.out.println(prefix + variable);
+        LOGGER.debug(prefix + variable);
     }
 }

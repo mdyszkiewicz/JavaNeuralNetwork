@@ -111,20 +111,12 @@ public class NeuralNetwork {
             // 1. choose input and expected output
             Double[] input = inputs[iter % inputs.length];
             Double[] expectedOutput = expectedOutputs[iter % expectedOutputs.length];
-            // 2. Calculate network output and error
+            logDebug("Inputs, Outputs ", Arrays.asList(input.length, expectedOutput.length).stream().map(Object::toString).collect(Collectors.joining(", ")));
             setInput(Arrays.asList(input));
 
-            List<Double> results = new ArrayList<>();
-            List<Neuron> lastLayer = layeredNeurons.get(layeredNeurons.size());
-            double error = 0.0;
-            for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
-                Double difference = expectedOutput[neuronNumber] - lastLayer.get(neuronNumber).getValue();
-                error = error + (difference * difference);
-                results.add(lastLayer.get(neuronNumber).getValue());
-            }
-            logDebug("Calculated output: ", results.stream().map(Object::toString).collect(Collectors.joining(", ")));
-            logDebug("Sum of squared errors: ", Double.toString(error));
             // 3. calculate gradient
+            List<Neuron> lastLayer = layeredNeurons.get(layeredNeurons.size());
+            logSingleSampleCalculationResults(lastLayer, expectedOutput);
             List<Double> gradient;
             for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
                 Neuron outputNeuron = lastLayer.get(neuronNumber);
@@ -145,6 +137,19 @@ public class NeuralNetwork {
 
 
         }
+    }
+
+    private void logSingleSampleCalculationResults(List<Neuron> lastLayer, Double[] expectedOutput) {
+        // TODO: needs optimisation (for eg. we don't need to do this at all if debug is not enabled)
+        List<Double> results = new ArrayList<>();
+        double error = 0.0;
+        for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
+            Double difference = expectedOutput[neuronNumber] - lastLayer.get(neuronNumber).getValue();
+            error = error + (difference * difference);
+            results.add(lastLayer.get(neuronNumber).getValue());
+        }
+        logDebug("Calculated output: ", results.stream().map(Object::toString).collect(Collectors.joining(", ")));
+        logDebug("Sum of squared errors: ", Double.toString(error));
     }
 
 

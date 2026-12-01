@@ -24,6 +24,7 @@ public class NeuralNetwork {
     public NeuralNetwork(List<Integer> layerSizes){
         this(layerSizes, Neuron.NeuronBuilder.DEFAULT_ACTIVATION_FUNCTION);
     }
+
     public NeuralNetwork(List<Integer> layerSizes, Neuron.ActivationFunction activationFunction) {
         vetoNotEnoughLayers(layerSizes);
         layeredNeurons = new HashMap<>();
@@ -115,14 +116,14 @@ public class NeuralNetwork {
         int batchSize = Math.min(Integer.MAX_VALUE,inputs.length); // TODO: here we can replace the MAX_VALUE with user input
 
         for (int iter = 1; iter <= iterations; iter++) {
-            logDebug("Iteration: ", String.valueOf(iter));
+            logDebugStrings("Iteration: ", String.valueOf(iter));
             Map<Integer, Map<Integer, List<Double>>> layerGradientMap = new HashMap<>();
             for(int inputNo = 0; inputNo < batchSize; inputNo++){
                 // TODO: seems like we're using always one example (training data) - it's more common to use batches (many inputs at a time)
                 // 1. choose input and expected output
                 Double[] input = inputs[inputNo];
                 Double[] expectedOutput = expectedOutputs[inputNo];
-                logDebug("Inputs, Outputs ", Stream.of(input.length, expectedOutput.length).map(Object::toString).collect(Collectors.joining(", ")));
+                logDebugStrings("Inputs, Outputs ", Stream.of(input.length, expectedOutput.length).map(Object::toString).collect(Collectors.joining(", ")));
                 setInput(Arrays.asList(input));
 
                 List<Neuron> lastLayer = layeredNeurons.get(layeredNeurons.size());
@@ -164,14 +165,28 @@ public class NeuralNetwork {
             List<Neuron> lastLayer = layeredNeurons.get(layeredNeurons.size());
             //3. apply gradient
             Map<Integer, List<Double>> gradientForNeurons = layerGradientMap.get(layeredNeurons.size());
+            Double gradientNormL2 = 0.0;
             for (Map.Entry<Integer, List<Double>> gradients : gradientForNeurons.entrySet()) {
                 Integer neuronNo = gradients.getKey();
                 List<Double> calculatedGradient = gradientForNeurons.get(neuronNo);
-                logDebug("Calculated gradient: ", calculatedGradient.stream().map(Object::toString).collect(Collectors.joining(", ")));
+                logDebugStrings("Calculated gradient: ", calculatedGradient.stream().map(Object::toString).collect(Collectors.joining(", ")));
                 lastLayer.get(neuronNo).applyGradient(calculatedGradient, learningRate);
+                gradientNormL2 += calculateNormL2(calculatedGradient);
             }
-
+            if (isDebugEnabled()){
+                LOGGER.debug("The L2 norm of the gradient is {}", String.format("%.06f", Math.sqrt(gradientNormL2)));
+            }
         }
+    }
+
+    private Double calculateNormL2(List<Double> calculatedGradient) {
+        if (!isDebugEnabled())
+            return 0.0;
+        double sum = 0;
+        for (Double aDouble : calculatedGradient) {
+            sum += aDouble * aDouble;
+        }
+        return sum;
     }
 
     private void logOutputsAndErrors(List<Neuron> lastLayer, Double[] expectedOutput) {
@@ -184,8 +199,8 @@ public class NeuralNetwork {
                 error = error + (difference * difference);
                 results.add(outputNeuron.getValue());
             }
-            logDebug("Calculated output: ", results.stream().map(Object::toString).collect(Collectors.joining(", ")));
-            logDebug("Sum of squared errors: ", Double.toString(error));
+            logDebugStrings("Calculated output: ", results.stream().map(Object::toString).collect(Collectors.joining(", ")));
+            logDebugStrings("Sum of squared errors: ", Double.toString(error));
         }
     }
 
@@ -194,7 +209,7 @@ public class NeuralNetwork {
     }
 
 
-    private void logDebug(String prefix, String variable) {
+    private void logDebugStrings(String prefix, String variable) {
         LOGGER.debug(String.format("%s%s", prefix, variable));
     }
 }

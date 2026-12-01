@@ -74,7 +74,7 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
         // when
         Double[][] inputs = {{0.0}, {0.5}, {1.0}};
         Double[][] expected = {{0.0}, {1.0}, {0.0}};
-        neuralNetwork.train(inputs, expected, 1200, 0.2);
+        neuralNetwork.train(inputs, expected, 600, 0.1);
 
         //then
         neuralNetwork.setInput(Collections.singletonList(0.0));
@@ -100,7 +100,10 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
     }
 
     private static @NonNull Neuron createNeuronUsingInputWeightAndBias(Neuron input, double weight, double bias) {
-        return Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(Collections.singletonList(pair(input, weight)), bias, Neuron.NeuronBuilder.SOFTPLUS_FUNCTION);
+        return Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(
+                Collections.singletonList(pair(input, weight)),
+                bias,
+                Neuron.NeuronBuilder.SOFTPLUS_FUNCTION);
     }
 
     private static @NonNull List<Neuron> asList(Neuron input) {

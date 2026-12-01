@@ -7,8 +7,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.DoubleStream;
-import java.util.stream.Stream;
 
 public class Neuron {
     private final List<Pair<Neuron, Double>> weightedInputs;
@@ -54,7 +52,7 @@ public class Neuron {
             ithConnection.setValue(ithConnection.getValue() - gradient.get(i) * learningRate);
         }
         bias = bias - gradient.get(gradient.size() - 1) * learningRate;
-    }
+      }
 
     public static class NeuronBuilder {
 

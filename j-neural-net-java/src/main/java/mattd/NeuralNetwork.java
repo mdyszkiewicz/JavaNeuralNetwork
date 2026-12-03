@@ -135,28 +135,33 @@ public class NeuralNetwork {
                 for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
                     // C - cost function (sum of squared residuals)
                     // Out - output of the neuron (basically f(x) where f = activation function)
-                    // X - value (/sum of values) coming into the neuron (or the x argument of the activation function)
+                    // X - value (sum of inputs x weights + bias) coming into the neuron (or the x argument of the activation function)
                     Neuron outputNeuron = lastLayer.get(neuronNumber);
                     // calculate dC/dOut = 2(Out - expectedOutput)  | also known as -2(observed-predicted) where observed=expectedOutput and predicted=Out
-                    Double gradientOfCostFunctionVsOutput = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
+                    Double dC_by_dOut = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
                     // dOut/dX where Out - output from neuron (transformationFunction(X)), X = the line function underneath, sum of the basic neuron outputs i*w + b
-                    Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getActivationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());
+                    // is the derivative of the activation function with respect to x (for current value of x - so value without the activation function)
+                    // generally it's activationFunction().getDerivativeValue(X)
+                    // so using the chain rule dC/dX = dC/dOut * dOut/dX
+                    Double dC_by_dX = dC_by_dOut * get_dOut_by_dX(outputNeuron);
                     // calculate dX/dw for each weight (it's simply input form previous layer) (X = i*w + b) so dX/dw = i
-                    List<Double> currentInputsGradient = layeredNeurons.get(layeredNeurons.size() - 1).stream()
-                            .map(neuron -> neuron.getValue() * gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative)
+                    // here i = input, but it's actually the output of the previous layer so we can rewrite it as dX/dw = OutL-1
+                    // so the gradient of any single weight is dC/dw = dC/dOut * dOut/dX * dX/dw = dC/dX * dX/dw = dC/dX * OutL-1
+                    List<Double> neuronsGradient = layeredNeurons.get(layeredNeurons.size() - 1).stream()
+                            .map(previousLayerNeuron -> dC_by_dX * previousLayerNeuron.getValue())
                             .collect(Collectors.toList());
-                    // dX/db (bias is a constant so it's derivative is always 1)
-                    Double biasDerivative = 1.0;
-                    // it's the changes to each weight + change to bias for this neuron
-                    currentInputsGradient.add(biasDerivative * gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative);
+                    // dX/db (in X = i*w + b bias is a constant so it's derivative is always 1)
+                    // dC/db = dC/dOut * dOut/dX * dX/db = dC/dX * dX/db = dC/dX * 1 = dC/dX
+                    neuronsGradient.add(dC_by_dX);
                     List<Double> overallGradientForNeuronConnections = lastLayersNeuronsGradientMap.get(neuronNumber);
                     if (overallGradientForNeuronConnections == null){
-                        lastLayersNeuronsGradientMap.put(neuronNumber, currentInputsGradient);
+                        lastLayersNeuronsGradientMap.put(neuronNumber, neuronsGradient);
                     } else {
-                        List<Double> sum = new ArrayList<>();
                         // we need to sum it with the gradient resulting from previous inputs (examples)
-                        for (int paramNo = 0; paramNo < currentInputsGradient.size(); paramNo++) {
-                            sum.add(overallGradientForNeuronConnections.get(paramNo) + currentInputsGradient.get(paramNo));
+                        // TODO: (there's probably a more efficient way to do this)
+                        List<Double> sum = new ArrayList<>();
+                        for (int paramNo = 0; paramNo < neuronsGradient.size(); paramNo++) {
+                            sum.add(overallGradientForNeuronConnections.get(paramNo) + neuronsGradient.get(paramNo));
                         }
                         lastLayersNeuronsGradientMap.put(neuronNumber, sum);
                     }
@@ -181,6 +186,10 @@ public class NeuralNetwork {
         }
     }
 
+    private Double get_dOut_by_dX(Neuron outputNeuron) {
+        return outputNeuron.getActivationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());
+    }
+
     private Double calculateNormL2(List<Double> calculatedGradient) {
         if (!isDebugEnabled())
             return 0.0;
@@ -191,12 +200,12 @@ public class NeuralNetwork {
         return sum;
     }
 
-    private void logOutputsAndErrors(List<Neuron> lastLayer, Double[] expectedOutput) {
+    private void logOutputsAndErrors(List<Neuron> neuronsLayer, Double[] expectedOutput) {
         if (isDebugEnabled()) {
             List<Double> results = new ArrayList<>();
             double error = 0.0;
-            for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
-                Neuron outputNeuron = lastLayer.get(neuronNumber);
+            for (int neuronNumber = 0; neuronNumber < neuronsLayer.size(); neuronNumber++) {
+                Neuron outputNeuron = neuronsLayer.get(neuronNumber);
                 Double difference = expectedOutput[neuronNumber] - outputNeuron.getValue();
                 error = error + (difference * difference);
                 results.add(outputNeuron.getValue());

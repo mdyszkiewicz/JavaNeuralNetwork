@@ -134,18 +134,18 @@ public class NeuralNetwork {
                 // 2. calculate gradient
                 for (int neuronNumber = 0; neuronNumber < lastLayer.size(); neuronNumber++) {
                     // C - cost function (sum of squared residuals)
-                    // Out - output of the neuron
-                    // a - function coming into the neuron (before it's activation function)
+                    // Out - output of the neuron (basically f(x) where f = activation function)
+                    // X - value (/sum of values) coming into the neuron (or the x argument of the activation function)
                     Neuron outputNeuron = lastLayer.get(neuronNumber);
                     // calculate dC/dOut = 2(Out - expectedOutput)  | also known as -2(observed-predicted) where observed=expectedOutput and predicted=Out
                     Double gradientOfCostFunctionVsOutput = 2 * (outputNeuron.getValue() - expectedOutput[neuronNumber]);
-                    // dOut/da where Out - output from neuron (transformationFunction(a)), a = the line function underneath, sum of the basic neuron outputs i*w + b
+                    // dOut/dX where Out - output from neuron (transformationFunction(X)), X = the line function underneath, sum of the basic neuron outputs i*w + b
                     Double gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative = gradientOfCostFunctionVsOutput * outputNeuron.getActivationFunction().getDerivativeValue(outputNeuron.getValueWithoutActivationFunction());
-                    // calculate da/dw for each weight (it's simply input form previous layer) (a = i*w + b) so da/dw = i
+                    // calculate dX/dw for each weight (it's simply input form previous layer) (X = i*w + b) so dX/dw = i
                     List<Double> currentInputsGradient = layeredNeurons.get(layeredNeurons.size() - 1).stream()
                             .map(neuron -> neuron.getValue() * gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative)
                             .collect(Collectors.toList());
-                    // da/db (bias is a constant so it's derivative is always 1)
+                    // dX/db (bias is a constant so it's derivative is always 1)
                     Double biasDerivative = 1.0;
                     // it's the changes to each weight + change to bias for this neuron
                     currentInputsGradient.add(biasDerivative * gradientOfCostFunctionVsOutputWithTimesTransformationFunctionDerivative);
@@ -171,7 +171,9 @@ public class NeuralNetwork {
                 List<Double> calculatedGradient = gradientForNeurons.get(neuronNo);
                 logDebugStrings("Calculated gradient: ", calculatedGradient.stream().map(Object::toString).collect(Collectors.joining(", ")));
                 lastLayer.get(neuronNo).applyGradient(calculatedGradient, learningRate);
-                gradientNormL2 += calculateNormL2(calculatedGradient);
+                if (isDebugEnabled()) {
+                    gradientNormL2 += calculateNormL2(calculatedGradient);
+                }
             }
             if (isDebugEnabled()){
                 LOGGER.debug("The L2 norm of the gradient is {}", String.format("%.06f", Math.sqrt(gradientNormL2)));

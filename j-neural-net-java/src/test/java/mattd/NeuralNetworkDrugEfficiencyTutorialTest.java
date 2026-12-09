@@ -74,7 +74,7 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
         // when
         Double[][] inputs = {{0.0}, {0.5}, {1.0}};
         Double[][] expected = {{0.0}, {1.0}, {0.0}};
-        neuralNetwork.train(inputs, expected, 600, 0.1);
+        neuralNetwork.train(inputs, expected, 2500, 0.1);
 
         //then
         neuralNetwork.setInput(Collections.singletonList(0.0));
@@ -86,10 +86,10 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
         // and parameters should be as expected (in the SCHEMA)
         List<Double> weighsOfOnlyNeuronInLayer3 = neuralNetwork.getWeights().get(3).get(0);
         // here the example/tutorial calculated values that seem to be slightly off, hence the bigger delta/tolerance
-        assertEquals(-1.22, weighsOfOnlyNeuronInLayer3.get(0), 0.3);
-        assertEquals(-2.3, weighsOfOnlyNeuronInLayer3.get(1), 0.3);
+        assertEquals(-1.22, weighsOfOnlyNeuronInLayer3.get(0), 0.01);
+        assertEquals(-2.3, weighsOfOnlyNeuronInLayer3.get(1), 0.01);
         Double biasOfTheLastNeuron = neuralNetwork.getBiases().get(3).get(0);
-        assertEquals(2.61, biasOfTheLastNeuron, 0.3);
+        assertEquals(2.61, biasOfTheLastNeuron, 0.01);
     }
 
     private static @NonNull Double getValueAtEnd(NeuralNetwork neuralNetwork) {

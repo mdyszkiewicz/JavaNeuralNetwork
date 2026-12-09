@@ -12,7 +12,6 @@ import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 
 public class NeuralNetwork {
@@ -124,7 +123,7 @@ public class NeuralNetwork {
                 // 1. choose input and expected output. TODO: add traversing larger inputs by batchSize
                 Double[] input = inputs[inputNo];
                 Double[] expectedOutput = expectedOutputs[inputNo];
-                logDebugStrings("Inputs, Outputs ", Stream.of(input.length, expectedOutput.length).map(Object::toString).collect(Collectors.joining(", ")));
+                LOGGER.debug(String.format("Training sample %d (inputs %d, outputs %d)", inputNo, input.length, expectedOutput.length));
                 setInput(Arrays.asList(input));
                 // helper map for current input
                 Map<Integer, List<List<Double>>> partialGradientForLowerLayers = new HashMap<>();
@@ -135,9 +134,9 @@ public class NeuralNetwork {
 
                     List<Neuron> currentLayer = layeredNeurons.get(currentLayerNo);
 
-                    if (lastLayer(currentLayerNo)) {
-                        logOutputsAndErrors(currentLayer, expectedOutput);
-                    }
+
+                    logOutputsAndErrors(expectedOutput, currentLayerNo, currentLayer);
+
 
                     // 2. calculate gradient
                     for (int neuronNumber = 0; neuronNumber < currentLayer.size(); neuronNumber++) {
@@ -200,7 +199,10 @@ public class NeuralNetwork {
                 Map<Integer, List<Double>> gradientForNeurons = layerGradientMap.get(currentLayerNo);
                 for (Map.Entry<Integer, List<Double>> gradients : gradientForNeurons.entrySet()) {
                     Integer neuronNo = gradients.getKey();
-                    List<Double> calculatedGradient = gradientForNeurons.get(neuronNo);
+                    // The gradient is actually the average value of derivatives from all examples so (SUM d/dx) / N
+                    // In previous iteration we just gathered the SUM, now it's time to do the / N part. (N=batchSize)
+                    List<Double> calculatedGradient = gradientForNeurons.get(neuronNo).stream()
+                            .map(d -> d/batchSize).collect(Collectors.toList());
                     currentLayer.get(neuronNo).applyGradient(calculatedGradient, learningRate);
 
                     gradientNormL2 += applyingGradientDebugging(calculatedGradient, currentLayerNo, neuronNo);
@@ -253,18 +255,18 @@ public class NeuralNetwork {
         return sum;
     }
 
-    private void logOutputsAndErrors(List<Neuron> neuronsLayer, Double[] expectedOutput) {
-        if (isDebugEnabled()) {
-            List<Double> results = new ArrayList<>();
-            double error = 0.0;
+    private void logOutputsAndErrors(Double[] expectedOutput, int currentLayerNo, List<Neuron> neuronsLayer) {
+        if (isDebugEnabled() && lastLayer(currentLayerNo)) {
+            StringBuilder outputBuilder = new StringBuilder();
+            double squaredError = 0.0;
             for (int neuronNumber = 0; neuronNumber < neuronsLayer.size(); neuronNumber++) {
-                Neuron outputNeuron = neuronsLayer.get(neuronNumber);
-                Double difference = expectedOutput[neuronNumber] - outputNeuron.getValue();
-                error = error + (difference * difference);
-                results.add(outputNeuron.getValue());
+                Double neuronsValue = neuronsLayer.get(neuronNumber).getValue();
+                Double difference = expectedOutput[neuronNumber] - neuronsValue;
+                squaredError = squaredError + (difference * difference);
+                outputBuilder.append(outputBuilder.length() == 0 ? "" : ", ").append(neuronsValue);
             }
-            logDebugStrings("Calculated output: ", results.stream().map(Object::toString).collect(Collectors.joining(", ")));
-            logDebugStrings("Sum of squared errors: ", Double.toString(error));
+            logDebugStrings("Calculated output: ", outputBuilder.toString());
+            logDebugStrings("Sum of squared errors: ", Double.toString(squaredError));
         }
     }
 

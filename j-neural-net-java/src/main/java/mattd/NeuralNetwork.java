@@ -176,12 +176,17 @@ public class NeuralNetwork {
                             }
                         }
 
+                        // the gradient of the lower layers starts with the following formula:
+                        // dC/dOutLast * dOutLast/dXLast * dXlast/dOutPreLast
+                        // so we need to make that value available to the lower layers.
+                        // For simplicity, we store it in such a List(LayerNo, NeuronNo)
                         if ( currentLayerNo > FIRST_WEIGHTED_LAYER_NUMBER){ // it only makes sense if there are some lower layers that can  use it.
-                            // for next layer of neurons we store the partial derivatives that layer will need for to apply the chain rule
+                            // for next layer (L-1) of neurons, we store the partial derivatives from this layer (L)
                             List<List<Double>> currentPartialGradient = partialGradientForLowerLayers.computeIfAbsent(currentLayerNo, k -> new ArrayList<>());
                             currentPartialGradient.add(
-                                        // In L-1 it's: dC/dOutLast * dOutLast/dXLast * dXlast/dOutPreLast = dC/dX * dXlast/dOutPreLast
-                                        // and dXlast/dOutPreLast = weightLast(withRespectToTheProperNeuron), so it's: dC/dX * weight
+                                        // In L-1 (PreLast) it's: dC/dOutLast * dOutLast/dXLast * dXlast/dOutPreLast = dC/dX * dXlast/dOutPreLast
+                                        // and if (XLast = w * OutPreLast + b)  then dXLast/dOutPreLast is just "w"
+                                        // so when you plug that in to the above equation it's: dC/dX * weight
                                          neuron.getWeights().stream().map(w -> dC_by_dX * w).collect(Collectors.toList()));
                        }
                     }// for all the neurons in this layer

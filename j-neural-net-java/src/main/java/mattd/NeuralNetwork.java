@@ -170,12 +170,10 @@ public class NeuralNetwork {
                             currentLayersNeuronsGradientMap.put(neuronNumber, neuronsGradient);
                         } else {
                             // we need to sum it with the gradient resulting from previous inputs (examples)
-                            // TODO: (there's probably a more efficient way to do this)
-                            List<Double> sum = new ArrayList<>();
                             for (int paramNo = 0; paramNo < neuronsGradient.size(); paramNo++) {
-                                sum.add(overallGradientForNeuronConnections.get(paramNo) + neuronsGradient.get(paramNo));
+                                overallGradientForNeuronConnections.set(paramNo,
+                                                overallGradientForNeuronConnections.get(paramNo) + neuronsGradient.get(paramNo));
                             }
-                            currentLayersNeuronsGradientMap.put(neuronNumber, sum);
                         }
 
                         if ( currentLayerNo > FIRST_WEIGHTED_LAYER_NUMBER){ // it only makes sense if there are some lower layers that can  use it.

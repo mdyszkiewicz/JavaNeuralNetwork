@@ -8,13 +8,13 @@ import java.util.Arrays;
 public class NeuralNetVisualizerTest {
 
     @Test
-    @Disabled
+//    @Disabled
     void basicNetworkDisplay() {
         // given
-        NeuralNetwork nn = new NeuralNetwork(Arrays.asList(4, 4, 3, 2));
+        NeuralNetwork nn = new NeuralNetwork(Arrays.asList(4, 8, 6, 4));
 
         // when
-        new NeuralNetVisualizer().visualize(nn,30);
+        new NeuralNetVisualizer().visualize(nn,10);
 
         //then
         // well - it depends on what do we want to do... (not sure yet) - for now just check it visually

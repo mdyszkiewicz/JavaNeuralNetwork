@@ -134,9 +134,7 @@ public class NeuralNetwork {
 
                     List<Neuron> currentLayer = layeredNeurons.get(currentLayerNo);
 
-
                     logOutputsAndErrors(expectedOutput, currentLayerNo, currentLayer);
-
 
                     // 2. calculate gradient
                     for (int neuronNumber = 0; neuronNumber < currentLayer.size(); neuronNumber++) {

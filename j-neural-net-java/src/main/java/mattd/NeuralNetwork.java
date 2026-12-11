@@ -77,6 +77,11 @@ public class NeuralNetwork {
                 .map((Function<Neuron, List<Double>>) Neuron::getWeights).collect(Collectors.toList()));
     }
 
+    public Map<Integer, List<List<Double>>> getAllWeights() {
+        return Maps.transformValues(layeredNeurons, neurons -> Objects.requireNonNull(neurons).stream()
+                .map((Function<Neuron, List<Double>>) Neuron::getWeights).collect(Collectors.toList()));
+    }
+
     private void vetoNotEnoughLayers(List<Integer> layerSizes) {
         if (layerSizes == null || layerSizes.size() < MINIMUM_LAYER_SIZE) {
             throw new RuntimeException("Layer sizes must be greater than 1 (and non null)");
@@ -95,8 +100,13 @@ public class NeuralNetwork {
     }
 
     public Map<Integer, List<Double>> getBiases() {
-
         return Maps.transformValues(allButTheFirstLayer(),
+                neurons -> Objects.requireNonNull(neurons).stream().map(
+                        (Function<Neuron, Double>) Neuron::getBias).collect(Collectors.toList()));
+    }
+
+    public Map<Integer, List<Double>> getBiasesAndInputs() {
+        return Maps.transformValues(layeredNeurons,
                 neurons -> Objects.requireNonNull(neurons).stream().map(
                         (Function<Neuron, Double>) Neuron::getBias).collect(Collectors.toList()));
     }

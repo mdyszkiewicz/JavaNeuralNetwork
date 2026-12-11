@@ -72,9 +72,12 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
         NeuralNetwork neuralNetwork = new NeuralNetwork(asList(input), Arrays.asList(neuron1, neuron2), asList(neuron3));
 
         // when
+//        NeuralNetVisualizer neuralNetVisualizer = new NeuralNetVisualizer();
+//        neuralNetVisualizer.visualize(neuralNetwork, 500);
         Double[][] inputs = {{0.0}, {0.5}, {1.0}};
         Double[][] expected = {{0.0}, {1.0}, {0.0}};
         neuralNetwork.train(inputs, expected, 2500, 0.1);
+
 
         //then
         neuralNetwork.setInput(Collections.singletonList(0.0));
@@ -90,6 +93,13 @@ class NeuralNetworkDrugEfficiencyTutorialTest {
         assertEquals(-2.3, weighsOfOnlyNeuronInLayer3.get(1), 0.01);
         Double biasOfTheLastNeuron = neuralNetwork.getBiases().get(3).get(0);
         assertEquals(2.61, biasOfTheLastNeuron, 0.01);
+
+//        neuralNetVisualizer.stopUpdates();
+//        try {
+//            Thread.sleep(10000);
+//        } catch (InterruptedException e) {
+//            throw new RuntimeException(e);
+//        }
     }
 
     private static @NonNull Double getValueAtEnd(NeuralNetwork neuralNetwork) {

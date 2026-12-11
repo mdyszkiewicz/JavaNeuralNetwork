@@ -8,7 +8,7 @@ import java.util.Arrays;
 public class NeuralNetVisualizerTest {
 
     @Test
-   @Disabled
+    @Disabled
     void basicNetworkDisplay() throws InterruptedException {
         // given
         NeuralNetwork nn = new NeuralNetwork(Arrays.asList(4, 8, 6, 4));

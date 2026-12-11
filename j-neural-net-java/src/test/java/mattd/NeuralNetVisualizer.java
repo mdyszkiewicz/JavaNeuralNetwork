@@ -43,8 +43,13 @@ public class NeuralNetVisualizer {
 
 
             Runnable updateGraph = () -> {
-                this.fillGraph(neuralNetwork,graph,assumedHeight);
-                System.out.println("Trying to update graph display");
+
+                try {
+                    this.fillGraph(neuralNetwork,graph,assumedHeight);
+                    System.out.println("Trying to update graph display");
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
             };
             scheduler.scheduleWithFixedDelay(updateGraph, updateIntervalMs, updateIntervalMs, TimeUnit.MILLISECONDS);
         }
@@ -66,7 +71,7 @@ public class NeuralNetVisualizer {
         for (Map.Entry<Integer, List<Double>> entry : neuralNetwork.getBiasesAndInputs().entrySet()){
             int currentNeuronNo=0;
             Double maxBiasInThisLayer = entry.getValue().stream().max(Double::compare).orElse(100.);
-
+            Double minBiasInThisLayer = entry.getValue().stream().min(Double::compare).orElse(0.);
             for (Double bias : entry.getValue()) {
                 Integer currentLayerNo = entry.getKey();
                 String currentNodeId = createNodeId(currentLayerNo, currentNeuronNo);
@@ -75,22 +80,26 @@ public class NeuralNetVisualizer {
                         (entry.getValue().size()-currentNeuronNo)*Math.round(assumedHeight /(entry.getValue().size()+1)));
                 setElementsNumericLabel(node, bias);
                 node.setAttribute("ui.style", "z-index:20; " +
-                        "text-background-color: #" + getHtmlColor(bias, maxBiasInThisLayer, false) + ";");
+                        "text-background-color: #" + getHtmlColor(bias+Math.abs(minBiasInThisLayer), maxBiasInThisLayer+Math.abs(minBiasInThisLayer), false) + ";");
                 if (atLeasOneLayerDone){
                     List<List<Double>> weightsInCurrentLayer = neuralNetwork.getAllWeights().get(currentLayerNo);
                     Double maxWeightInThisLayer = weightsInCurrentLayer.stream()
                             .map(l -> l.stream().max(Double::compare).orElse(100.))
                             .max(Double::compare).orElse(100.);
+                    Double minWeightInThisLayer = weightsInCurrentLayer.stream()
+                            .map(l -> l.stream().min(Double::compare).orElse(-100.))
+                            .min(Double::compare).orElse(-100.);
                     int prevLayerNeuronConnection=0;
                     int prevLayerNo = currentLayerNo - 1;
                     for (Double weight : weightsInCurrentLayer.get(currentNeuronNo)){
                         String previousLayerNodeId = createNodeId(prevLayerNo, prevLayerNeuronConnection++);
-                        Edge edge = graph.addEdge( String.format("%s-%s", previousLayerNodeId, currentNodeId),
+
+                       Edge edge = graph.addEdge( String.format("%s-%s", previousLayerNodeId, currentNodeId),
                                 previousLayerNodeId, currentNodeId, true);
                         String zIndex = decideOnTheLabeling(weight, maxWeightInThisLayer, edge);
                         edge.setAttribute("ui.style",
                                 "text-background-mode: plain; arrow-shape:none; shape: angle; size: 3; " + zIndex
-                                        + "fill-color: #" + getHtmlColor(weight, maxWeightInThisLayer, true)+";");
+                                        + "fill-color: #" + getHtmlColor(weight + Math.abs(minWeightInThisLayer), maxWeightInThisLayer + Math.abs(minWeightInThisLayer), true) + ";");
                     }
                 }
                 currentNeuronNo++;

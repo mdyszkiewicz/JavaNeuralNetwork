@@ -70,7 +70,7 @@ public class NeuralNetVisualizerTest {
         // when
         nn.train(Arrays.copyOfRange(data, randomDataStart, randomDataStart + testDataSize),
                 Arrays.copyOfRange(expectedOut, randomDataStart, randomDataStart + testDataSize),
-                15000, 0.1, 100);
+                150, 0.1, 100);
 
         if (VISUALIZE_LEARNING) {
             neuralNetVisualizer.stopUpdates();
@@ -126,11 +126,6 @@ public class NeuralNetVisualizerTest {
                         .append(") to be classified as class ").append(expectedClassification).append(" but was ")
                         .append(maxOutputsIndex).append(". Network returned: ")
                         .append(arrayToStr(networkOutput.toArray(new Double[0])));
-            }
-            try {
-                Thread.sleep(1);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
             }
             tested++;
         }

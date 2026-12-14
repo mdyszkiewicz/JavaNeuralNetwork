@@ -108,6 +108,9 @@ public class NeuralNetVisualizer {
         int outNo = 0;
         int lastLayerNo = neuralNetwork.getBiasesAndInputs().size();
         List<Double> outputValues = neuralNetwork.forwardPropagation();
+        Double maxOutput = outputValues.stream().max(Double::compare).orElse(Double.MAX_VALUE);
+        Double minOutput = outputValues.stream().min(Double::compare).orElse(0.);
+
         for (Double outputValue : outputValues) {
             String fromNodeId = createNodeId(lastLayerNo,outNo);
             String toNodeId = createNodeId(lastLayerNo+1,outNo);
@@ -116,7 +119,7 @@ public class NeuralNetVisualizer {
                     (outputValues.size()-outNo)*Math.round(assumedHeight.doubleValue() /(outputValues.size()+1)));
             setElementsNumericLabel(node, outputValue);
             node.setAttribute("ui.style", "z-index:20; " +
-                    "text-background-color: #" + getHtmlColor(outputValue, 255., false) + ";");
+                    "text-background-color: #" + getHtmlColor(minOutput + outputValue, minOutput + maxOutput, false) + ";");
             Edge edge = graph.addEdge(String.format("%s-%s", fromNodeId, toNodeId), fromNodeId, toNodeId, true);
 
             edge.setAttribute("ui.style", "arrow-shape:none; ");
@@ -124,7 +127,7 @@ public class NeuralNetVisualizer {
         }
     }
 
-    private static @NonNull String decideOnTheLabeling(Double weight, Double maxWeightInThisLayer, Edge edge) {
+    private @NonNull String decideOnTheLabeling(Double weight, Double maxWeightInThisLayer, Edge edge) {
         if (weight.compareTo(maxWeightInThisLayer *0.90) > 0){
             setElementsNumericLabel(edge, weight);
             return "z-index: 10; ";
@@ -135,15 +138,19 @@ public class NeuralNetVisualizer {
 
     }
 
-    private static void setElementsNumericLabel(Element element, Double weight) {
+    private void setElementsNumericLabel(Element element, Double weight) {
         element.setAttribute("ui.label", String.format("%1.2f", weight));
     }
 
 
-    private static @NonNull String getHtmlColor(Double currentValue, Double maxValue, boolean dark) {
+    private @NonNull String getHtmlColor(Double currentValue, Double maxValue, boolean dark) {
         double scaled = dark? GRAY_LIMIT_BARELY_VISIBLE_ON_WHITE_BACKGROUND * (1 - currentValue / maxValue) :
                 MAX_PIXEL_BRIGHTNESS - (currentValue / maxValue * (MAX_PIXEL_BRIGHTNESS - MIN_GRAY_VALUE_STILL_OK_FOR_BLACK_TEXT));
         String shade = String.format("%02x", Math.toIntExact(Math.round(scaled)));
+        if (shade.length() > 2) {
+            LOGGER.error("Ups! we got a strange color: {}! Params - currentValue: {}, maxValue: {}, dark: {}", shade, currentValue, maxValue, dark);
+            shade = shade.substring(0, 2);
+        }
         return  shade + shade + shade;
     }
 

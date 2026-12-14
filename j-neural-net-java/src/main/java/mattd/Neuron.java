@@ -71,12 +71,12 @@ public class Neuron {
 
         /**
          * This is the "input neuron" for holding the input value.
-         * @param value - input value
+         * @param bias - input value
          * @return the input neuron
          */
-        public static Neuron createInputNeuronWithValue(Double value) {
+        public static Neuron createInputNeuronWithValue(Double bias) {
             // it has no other inputs - so it's inputs is empty (list) and it passes the value only (without changes - using the transparent function)
-            return createNeuronWithInputsUsingActivationFunction(Collections.emptyList(), value, TRANSPARENT_ACTIVATION_FUNCTION);
+            return createNeuronWithInputsUsingActivationFunction(Collections.emptyList(), bias, TRANSPARENT_ACTIVATION_FUNCTION);
         }
 
     }

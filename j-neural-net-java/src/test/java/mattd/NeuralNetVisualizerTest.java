@@ -1,28 +1,39 @@
 package mattd;
 
-import org.junit.jupiter.api.Disabled;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NeuralNetVisualizerTest {
 
     public static final int RED = 0;
     public static final int GREEN = 1;
     public static final int BLUE = 2;
+    public static final Logger LOGGER = LoggerFactory.getLogger(NeuralNetVisualizerTest.class);
+    public static final boolean VISUALIZE_LEARNING = false;
+    public static final boolean VISUALIZE_TESTING = false;
+    private NeuralNetVisualizer neuralNetVisualizer;
+
+    private static @NonNull String arrayToStr(Double[] data) {
+        return Arrays.stream(data).map(Objects::toString).collect(Collectors.joining(", "));
+    }
 
     @Test
-   @Disabled
     void basicNetworkDisplay() {
         // given
         int numberOfInputs = 3;
         int dataSamples = 10000;
-        int testDataSize = 2500;
-        int numberOfOutputs = 7;
+        int testDataSize = 4500;
+        int numberOfOutputs = 5;
 
         NeuralNetwork nn = new NeuralNetwork(Arrays.asList(numberOfInputs, 8, 6, numberOfOutputs));
 
@@ -36,48 +47,102 @@ public class NeuralNetVisualizerTest {
             double C_min = Math.min(Math.min(data[sampleNo][RED],data[sampleNo][GREEN]),data[sampleNo][BLUE]);
             double delta = C_max - C_min;
 
-            expectedOut[sampleNo][0] = C_max/255; // value
-            expectedOut[sampleNo][1] = (Double.compare(C_max, 0.0) == 0 ? 0 : delta / C_max)/255; // saturation
-            expectedOut[sampleNo][2] = getHue(data[sampleNo], C_max, delta)/360; // hue
-            expectedOut[sampleNo][3] = 0.2126 * linearized(data[sampleNo][RED])+0.7152*linearized(data[sampleNo][GREEN])
-                    +0.0722*linearized(data[sampleNo][BLUE]); //  relative luminance
-            double K = 1 - C_max;
-            expectedOut[sampleNo][4] = ((1 - data[sampleNo][RED] - K) / (1 - K))/255; // C
-            expectedOut[sampleNo][5] = ((1 - data[sampleNo][GREEN] - K) / (1 - K))/255; // M
-            expectedOut[sampleNo][6] = ((1 - data[sampleNo][BLUE] - K) / (1 - K))/255; // Y
+            double hue = getHue(data[sampleNo], C_max, delta);
+            expectedOut[sampleNo][0] = 1 - (hue < 30 ? (15 + hue) : Math.abs(345 - hue)) / 360; // is in red area - middle in 345
+            expectedOut[sampleNo][1] = 1 - Math.abs(60 - hue) / 360; // is in yellow area - middle: 60
+            expectedOut[sampleNo][2] = 1 - Math.abs(125 - hue) / 360; // is in green area - middle: 125
+            expectedOut[sampleNo][3] = 1 - Math.abs(210 - hue) / 360; // is in blue area - middle: 210
+            expectedOut[sampleNo][4] = 1 - Math.abs(280 - hue) / 360; // is in purple area - middle: 280
+
+            expectedOut[sampleNo][0] = hue >= 300 || hue < 30 ? expectedOut[sampleNo][0] : 0.; // is in red area - middle in 345
+            expectedOut[sampleNo][1] = hue >= 30 && hue < 90 ? expectedOut[sampleNo][1] : 0.; // is in yellow area - middle: 60
+            expectedOut[sampleNo][2] = hue >= 90 && hue < 160 ? expectedOut[sampleNo][2] : 0.; // is in green area - middle: 125
+            expectedOut[sampleNo][3] = hue >= 160 && hue < 260 ? expectedOut[sampleNo][3] : 0.; // is in blue area - middle: 210
+            expectedOut[sampleNo][4] = hue >= 260 && hue < 300 ? expectedOut[sampleNo][4] : 0.; // is in purple area - middle: 280
         }
 
-        NeuralNetVisualizer neuralNetVisualizer = new NeuralNetVisualizer();
-        neuralNetVisualizer.visualize(nn, 500);
+        if (VISUALIZE_LEARNING) {
+            neuralNetVisualizer = new NeuralNetVisualizer();
+            neuralNetVisualizer.visualize(nn, 500);
+        }
 
         int randomDataStart = (int) Math.floor(Math.random() * (dataSamples - testDataSize));
         // when
         nn.train(Arrays.copyOfRange(data, randomDataStart, randomDataStart + testDataSize),
                 Arrays.copyOfRange(expectedOut, randomDataStart, randomDataStart + testDataSize),
-                250, 1.0, 100);
+                15000, 0.1, 100);
 
-
-        neuralNetVisualizer.stopUpdates();
-
-        //then
-        int middleOfTestData = (int) Math.floor(Integer.valueOf(testDataSize).doubleValue() / 2);
-        int testDataBegin = randomDataStart > middleOfTestData ? middleOfTestData : 0;
-        LoggerFactory.getLogger(NeuralNetVisualizerTest.class).info("Starting to test from {} (half will be tested)",testDataBegin);
-        for (int i = testDataBegin; i < testDataBegin + middleOfTestData; i++) {
-            nn.setInput(Arrays.asList(data[i]));
-            List<Double> output = nn.forwardPropagation();
-            Double[] expectedOutput = expectedOut[i];
-            assertEquals(expectedOutput.length, output.size());
-            for (int j = 0; j < expectedOut.length; j++) {
-                assertEquals(expectedOutput[j], output.get(j), 0.1 ,"At test data "+i+" for output number "+j+" the difference is too big");
-            }
+        if (VISUALIZE_LEARNING) {
+            neuralNetVisualizer.stopUpdates();
         }
+        //then
+        if (VISUALIZE_TESTING) {
+            neuralNetVisualizer = new NeuralNetVisualizer();
+            neuralNetVisualizer.visualize(nn, 20);
+        }
+        int middleOfData = (int) Math.floor(Integer.valueOf(dataSamples).doubleValue() / 2);
+        int testDataBegin = randomDataStart > middleOfData ? middleOfData : 0;
+        LOGGER.info("Starting to test from {} (half will be tested)", testDataBegin);
 
-    }
+        Integer errorCount = 0;
 
-    private double linearized(double colorValue) {
-        Double c = colorValue / 255;
-        return c.compareTo(0.04045) > 0 ? Math.pow((c+0.055)/1.055,2.4): c/12.92;
+        StringBuilder errors = new StringBuilder();
+
+        int tested = 0;
+        for (int i = testDataBegin; i < testDataBegin + middleOfData; i++) {
+            nn.setInput(Arrays.asList(data[i]));
+            List<Double> networkOutput = nn.forwardPropagation();
+            Double[] expectedOutput = expectedOut[i];
+            assertEquals(expectedOutput.length, networkOutput.size()); // well at least that should be true ;)
+
+            Double maxOutput = Double.MIN_VALUE;
+            int maxOutputsIndex = -1;
+            for (int j = 0; j < networkOutput.size(); j++) {
+                if (maxOutput.compareTo(networkOutput.get(j)) < 0) {
+                    maxOutputsIndex = j;
+                    maxOutput = networkOutput.get(j);
+                }
+            }
+            double C_max = Math.max(Math.max(data[i][RED], data[i][GREEN]), data[i][BLUE]);
+            double C_min = Math.min(Math.min(data[i][RED], data[i][GREEN]), data[i][BLUE]);
+            double delta = C_max - C_min;
+            double hue = getHue(data[i], C_max, delta);
+            int expectedClassification = -1;
+            if (hue >= 300 || hue < 30) {
+                expectedClassification = 0; // is in red area
+            } else if (hue >= 30 && hue < 90) {
+                expectedClassification = 1;
+            } else if (hue >= 90 && hue < 160) {
+                expectedClassification = 2;
+            } else if (hue >= 160 && hue < 260) {
+                expectedClassification = 3;
+            } else if (hue >= 260 && hue < 300) {
+                expectedClassification = 4;
+            }
+            if (expectedClassification != maxOutputsIndex) {
+                errorCount++;
+                errors.append("\n").append("We expected the color ").append(i)
+                        .append(" (").append(arrayToStr(data[i])).append(" - hue: ").append(hue)
+                        .append(") to be classified as class ").append(expectedClassification).append(" but was ")
+                        .append(maxOutputsIndex).append(". Network returned: ")
+                        .append(arrayToStr(networkOutput.toArray(new Double[0])));
+            }
+            try {
+                Thread.sleep(1);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            tested++;
+        }
+        assertTrue(errorCount.doubleValue() / tested < 0.05, "We got more than 5% of errors ("
+                + errorCount + " out of " + tested + " tested). The following were bad: " + errors);
+        LOGGER.info("We got {} error percentage ({} out of {} tested samples).",
+                100 * errorCount.doubleValue() / tested, errorCount, tested);
+        LOGGER.debug("The following were bad: {}", errors);
+
+        if (VISUALIZE_TESTING) {
+            neuralNetVisualizer.stopUpdates();
+        }
     }
 
     private double getHue(Double[] datum, double c_max, double delta) {

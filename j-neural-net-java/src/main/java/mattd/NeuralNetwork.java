@@ -30,7 +30,7 @@ public class NeuralNetwork {
         layeredNeurons = new HashMap<>();
         // initial ("input") neurons
         layeredNeurons.put(1, createNeurons(
-                getDesiredSizeOfLayer(1, layerSizes), () -> Neuron.NeuronBuilder.createInputNeuronWithValue(Math.random())));
+                getDesiredSizeOfLayer(1, layerSizes), () -> Neuron.NeuronBuilder.createInputNeuronWithValue(0.0)));
 
         for (int layerNumber = 2; layerNumber <= layerSizes.size(); layerNumber++) {
             int prevLayer = layerNumber - 1;
@@ -38,8 +38,8 @@ public class NeuralNetwork {
                     getDesiredSizeOfLayer(layerNumber, layerSizes),
                     () -> Neuron.NeuronBuilder.createNeuronWithInputsUsingActivationFunction(layeredNeurons.get(prevLayer).stream().map(
                                     (Function<Neuron, Pair<Neuron, Double>>)
-                                            previousLeyerNeuron -> new MutablePair<>(previousLeyerNeuron, Math.random()))
-                            .collect(Collectors.toList()), Math.random(), activationFunction)));
+                                            previousLeyerNeuron -> new MutablePair<>(previousLeyerNeuron, Math.random() - 0.5))
+                            .collect(Collectors.toList()), 0.0, activationFunction)));
         }
     }
 
@@ -139,7 +139,7 @@ public class NeuralNetwork {
                 // 1. choose input and expected output. TODO: add traversing larger inputs by sizeOf1Batch
                 Double[] input = inputs[inputNo];
                 Double[] expectedOutput = expectedOutputs[inputNo];
-                LOGGER.debug(String.format("Training sample %d (inputs %d, outputs %d)", inputNo, input.length, expectedOutput.length));
+                LOGGER.debug("Training sample inputs: {}", Arrays.stream(input).map(Object::toString).collect(Collectors.joining(", ")));
                 setInput(Arrays.asList(input));
                 // helper map for current input
                 Map<Integer, List<List<Double>>> partialGradientForLowerLayers = new HashMap<>();
@@ -287,6 +287,7 @@ public class NeuralNetwork {
                 outputBuilder.append(outputBuilder.length() == 0 ? "" : ", ").append(neuronsValue);
             }
             logDebugStrings("Calculated output: ", outputBuilder.toString());
+            logDebugStrings("Expected output: ", Arrays.stream(expectedOutput).map(Object::toString).collect(Collectors.joining(", ")));
             logDebugStrings("Sum of squared errors: ", Double.toString(squaredError));
         }
     }

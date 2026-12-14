@@ -70,7 +70,7 @@ public class NeuralNetVisualizerTest {
         // when
         nn.train(Arrays.copyOfRange(data, randomDataStart, randomDataStart + testDataSize),
                 Arrays.copyOfRange(expectedOut, randomDataStart, randomDataStart + testDataSize),
-                150, 0.1, 100);
+                15000, 0.1, 100);
 
         if (VISUALIZE_LEARNING) {
             neuralNetVisualizer.stopUpdates();

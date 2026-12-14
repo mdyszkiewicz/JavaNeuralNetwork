@@ -119,18 +119,24 @@ public class NeuralNetwork {
         return layeredNeurons.get(layeredNeurons.size()).stream().map(Neuron::getValue).collect(Collectors.toList());
     }
 
-    public void train(Double[][] inputs, Double[][] expectedOutputs, int iterations, Double learningRate) {
+    public void train(Double[][] inputs, Double[][] expectedOutputs, int iterations, Double learningRate){
+        train(inputs, expectedOutputs, iterations, learningRate, Integer.MAX_VALUE);
+    }
+    public void train(Double[][] inputs, Double[][] expectedOutputs, int iterations, Double learningRate, int batchSize) {
         if (inputs.length != expectedOutputs.length){
             throw new RuntimeException("Inputs and expectedOutput sizes must be equal!");
         }
-        int batchSize = Math.min(Integer.MAX_VALUE,inputs.length); // TODO: here we can replace the MAX_VALUE with user input
+        int sizeOf1Batch = Math.min(batchSize,inputs.length); // TODO: here we can replace the MAX_VALUE with user input
+
+        int batchStartIndex = 0;
 
         for (int iter = 1; iter <= iterations; iter++) {
-            logDebugStrings("Iteration: ", String.valueOf(iter));
+            LOGGER.info("Starting training for generation {} (inputs {} to {})", iter, batchStartIndex, batchStartIndex + sizeOf1Batch);
             Map<Integer, Map<Integer, List<Double>>> layerGradientMap = new HashMap<>();
 
-            for(int inputNo = 0; inputNo < batchSize; inputNo++){
-                // 1. choose input and expected output. TODO: add traversing larger inputs by batchSize
+
+            for(int inputNo = batchStartIndex; inputNo < batchStartIndex + sizeOf1Batch; inputNo++){
+                // 1. choose input and expected output. TODO: add traversing larger inputs by sizeOf1Batch
                 Double[] input = inputs[inputNo];
                 Double[] expectedOutput = expectedOutputs[inputNo];
                 LOGGER.debug(String.format("Training sample %d (inputs %d, outputs %d)", inputNo, input.length, expectedOutput.length));
@@ -201,7 +207,10 @@ public class NeuralNetwork {
                 }// end layers
 
             }// end batch
-
+            batchStartIndex = batchStartIndex + sizeOf1Batch;
+            if (batchStartIndex + sizeOf1Batch > inputs.length){
+                batchStartIndex = 0;
+            }
 
             // 3. apply gradient
             double gradientNormL2 = 0.0; // will be calculated only if necessary
@@ -211,9 +220,9 @@ public class NeuralNetwork {
                 for (Map.Entry<Integer, List<Double>> gradients : gradientForNeurons.entrySet()) {
                     Integer neuronNo = gradients.getKey();
                     // The gradient is actually the average value of derivatives from all examples so (SUM d/dx) / N
-                    // In previous iteration we just gathered the SUM, now it's time to do the / N part. (N=batchSize)
+                    // In previous iteration we just gathered the SUM, now it's time to do the / N part. (N=sizeOf1Batch)
                     List<Double> calculatedGradient = gradientForNeurons.get(neuronNo).stream()
-                            .map(d -> d/batchSize).collect(Collectors.toList());
+                            .map(d -> d/sizeOf1Batch).collect(Collectors.toList());
                     currentLayer.get(neuronNo).applyGradient(calculatedGradient, learningRate);
 
                     gradientNormL2 += applyingGradientDebugging(calculatedGradient, currentLayerNo, neuronNo);
@@ -223,6 +232,7 @@ public class NeuralNetwork {
             if (isDebugEnabled()){
                 LOGGER.debug("The L2 norm of the gradient is {}", String.format("%.06f", Math.sqrt(gradientNormL2)));
             }
+            LOGGER.info("Finnished training for generation {}", iter);
         }// end iteration
     }
 

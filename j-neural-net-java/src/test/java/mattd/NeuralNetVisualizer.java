@@ -8,6 +8,8 @@ import org.graphstream.graph.implementations.SingleGraph;
 import org.graphstream.ui.swing_viewer.SwingViewer;
 import org.graphstream.ui.view.Viewer;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,7 @@ public class NeuralNetVisualizer {
     public static final int MIN_GRAY_VALUE_STILL_OK_FOR_BLACK_TEXT = 117;
     public static final int GRAY_LIMIT_BARELY_VISIBLE_ON_WHITE_BACKGROUND = 211;
     public static final int MAX_PIXEL_BRIGHTNESS = 255;
+    public static final Logger LOGGER = LoggerFactory.getLogger(NeuralNetVisualizer.class);
     private boolean atLeasOneLayerDone;
     private ScheduledExecutorService scheduler;
 
@@ -46,7 +49,7 @@ public class NeuralNetVisualizer {
 
                 try {
                     this.fillGraph(neuralNetwork,graph,assumedHeight);
-                    System.out.println("Trying to update graph display");
+                    LOGGER.debug("Trying to update graph display");
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
@@ -59,25 +62,19 @@ public class NeuralNetVisualizer {
         scheduler.shutdown();
     }
 
-    private static void makeSleepForMs(int millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-    }
 
-    private void fillGraph(NeuralNetwork neuralNetwork, Graph graph, int assumedHeight) {
+    private void fillGraph(NeuralNetwork neuralNetwork, Graph graph, Integer assumedHeight) {
+        atLeasOneLayerDone = false;
         for (Map.Entry<Integer, List<Double>> entry : neuralNetwork.getBiasesAndInputs().entrySet()){
             int currentNeuronNo=0;
-            Double maxBiasInThisLayer = entry.getValue().stream().max(Double::compare).orElse(100.);
-            Double minBiasInThisLayer = entry.getValue().stream().min(Double::compare).orElse(0.);
+            double maxBiasInThisLayer = entry.getValue().stream().max(Double::compare).orElse(100.);
+            double minBiasInThisLayer = entry.getValue().stream().min(Double::compare).orElse(0.);
             for (Double bias : entry.getValue()) {
                 Integer currentLayerNo = entry.getKey();
                 String currentNodeId = createNodeId(currentLayerNo, currentNeuronNo);
                 Node node = graph.addNode(currentNodeId);
                 node.setAttribute("xy", currentLayerNo*200,
-                        (entry.getValue().size()-currentNeuronNo)*Math.round(assumedHeight /(entry.getValue().size()+1)));
+                        (entry.getValue().size()-currentNeuronNo)*Math.round(assumedHeight.doubleValue() /(entry.getValue().size()+1)));
                 setElementsNumericLabel(node, bias);
                 node.setAttribute("ui.style", "z-index:20; " +
                         "text-background-color: #" + getHtmlColor(bias+Math.abs(minBiasInThisLayer), maxBiasInThisLayer+Math.abs(minBiasInThisLayer), false) + ";");
@@ -86,7 +83,7 @@ public class NeuralNetVisualizer {
                     Double maxWeightInThisLayer = weightsInCurrentLayer.stream()
                             .map(l -> l.stream().max(Double::compare).orElse(100.))
                             .max(Double::compare).orElse(100.);
-                    Double minWeightInThisLayer = weightsInCurrentLayer.stream()
+                    double minWeightInThisLayer = weightsInCurrentLayer.stream()
                             .map(l -> l.stream().min(Double::compare).orElse(-100.))
                             .min(Double::compare).orElse(-100.);
                     int prevLayerNeuronConnection=0;
@@ -106,6 +103,24 @@ public class NeuralNetVisualizer {
             }
 
             atLeasOneLayerDone = true;
+        }
+//        when all layers done - we need to draw the outputs:
+        int outNo = 0;
+        int lastLayerNo = neuralNetwork.getBiasesAndInputs().size();
+        List<Double> outputValues = neuralNetwork.forwardPropagation();
+        for (Double outputValue : outputValues) {
+            String fromNodeId = createNodeId(lastLayerNo,outNo);
+            String toNodeId = createNodeId(lastLayerNo+1,outNo);
+            Node node = graph.addNode(toNodeId);
+            node.setAttribute("xy", (lastLayerNo+1)*200,
+                    (outputValues.size()-outNo)*Math.round(assumedHeight.doubleValue() /(outputValues.size()+1)));
+            setElementsNumericLabel(node, outputValue);
+            node.setAttribute("ui.style", "z-index:20; " +
+                    "text-background-color: #" + getHtmlColor(outputValue, 255., false) + ";");
+            Edge edge = graph.addEdge(String.format("%s-%s", fromNodeId, toNodeId), fromNodeId, toNodeId, true);
+
+            edge.setAttribute("ui.style", "arrow-shape:none; ");
+            outNo++;
         }
     }
 
@@ -133,7 +148,7 @@ public class NeuralNetVisualizer {
     }
 
     private static @NonNull String createNodeId(int layerNo, int nodeNo) {
-        return new StringBuilder().append("L").append(layerNo).append(",N").append(nodeNo).toString();
+        return "L" + layerNo + ",N" + nodeNo;
     }
 
 

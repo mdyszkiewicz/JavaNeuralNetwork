@@ -1,6 +1,9 @@
 package mattd;
 
+import org.graphstream.graph.Graph;
+import org.graphstream.graph.Node;
 import org.jspecify.annotations.NonNull;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,12 +22,25 @@ public class NeuralNetVisualizerTest {
     public static final int GREEN = 1;
     public static final int BLUE = 2;
     public static final Logger LOGGER = LoggerFactory.getLogger(NeuralNetVisualizerTest.class);
-    public static final boolean VISUALIZE_LEARNING = false;
-    public static final boolean VISUALIZE_TESTING = false;
+    public static boolean VISUALIZE_LEARNING = false;
+    public static boolean VISUALIZE_TESTING = false;
     private NeuralNetVisualizer neuralNetVisualizer;
 
     private static @NonNull String arrayToStr(Double[] data) {
         return Arrays.stream(data).map(Objects::toString).collect(Collectors.joining(", "));
+    }
+
+    @BeforeAll
+    static void beforeAll() {
+        String property = System.getProperty("display.graph");
+        if ("learning".equals(property)) {
+            VISUALIZE_LEARNING = true;
+        } else if ("testing".equals(property)) {
+            VISUALIZE_TESTING = true;
+        } else if ("both".equals(property)) {
+            VISUALIZE_TESTING = true;
+            VISUALIZE_LEARNING = true;
+        }
     }
 
     @Test
@@ -63,14 +79,14 @@ public class NeuralNetVisualizerTest {
 
         if (VISUALIZE_LEARNING) {
             neuralNetVisualizer = new NeuralNetVisualizer();
-            neuralNetVisualizer.visualize(nn, 500);
+            neuralNetVisualizer.visualize(nn, 500, new ExtraGraphColorCategoriesDrawer());
         }
 
         int randomDataStart = (int) Math.floor(Math.random() * (dataSamples - testDataSize));
         // when
         nn.train(Arrays.copyOfRange(data, randomDataStart, randomDataStart + testDataSize),
                 Arrays.copyOfRange(expectedOut, randomDataStart, randomDataStart + testDataSize),
-                15000, 0.1, 100);
+                30000, 0.2, 100);
 
         if (VISUALIZE_LEARNING) {
             neuralNetVisualizer.stopUpdates();
@@ -78,7 +94,7 @@ public class NeuralNetVisualizerTest {
         //then
         if (VISUALIZE_TESTING) {
             neuralNetVisualizer = new NeuralNetVisualizer();
-            neuralNetVisualizer.visualize(nn, 20);
+            neuralNetVisualizer.visualize(nn, 20, new ExtraGraphColorCategoriesDrawer());
         }
         int middleOfData = (int) Math.floor(Integer.valueOf(dataSamples).doubleValue() / 2);
         int testDataBegin = randomDataStart > middleOfData ? middleOfData : 0;
@@ -127,6 +143,12 @@ public class NeuralNetVisualizerTest {
                         .append(maxOutputsIndex).append(". Network returned: ")
                         .append(arrayToStr(networkOutput.toArray(new Double[0])));
             }
+            try {
+                Thread.sleep(5);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+
             tested++;
         }
         assertTrue(errorCount.doubleValue() / tested < 0.05, "We got more than 5% of errors ("
@@ -150,6 +172,44 @@ public class NeuralNetVisualizerTest {
             return 60 * (((datum[BLUE] - datum[RED])/delta) + 2);
         } else {
             return 60 * (((datum[RED] - datum[GREEN])/delta) + 4);
+        }
+    }
+
+    private static class ExtraGraphColorCategoriesDrawer implements NeuralNetVisualizer.ExtraGraphDrawer {
+        private boolean categoriesDrawn = false;
+
+        @Override
+        public void drawExtraStuff(NeuralNetwork neuralNetwork, Graph graph, Integer graphHeight) {
+            List<Double> inputs = neuralNetwork.getBiasesAndInputs().get(1);
+            String htmlColor = inputs.stream().map(d -> String.format("%02x", Math.min(d.intValue(), 255))).collect(Collectors.joining());
+            Node node = graph.addNode("input-representation-extra-label");
+            node.setAttribute("xy", 50, graphHeight / 2 + 40);
+            node.setAttribute("ui.label", "INPUT:");
+            node.setAttribute("ui.style", "fill-mode: none;");
+            node = graph.addNode("input-representation");
+            double luminance = 0.299 * inputs.get(0) + 0.587 * inputs.get(1) + 0.114 * inputs.get(2);
+            node.setAttribute("xy", 50, graphHeight / 2);
+            node.setAttribute("ui.label", "#" + htmlColor);
+            node.setAttribute("ui.style", "fill-mode: plain; fill-color: #" + htmlColor + ";" +
+                    "text-background-mode: plain; text-alignment: under; text-background-color: #" + htmlColor + ";"
+                    + "text-color: " + (luminance < 186 ? "white" : "black") + ";");
+
+            if (!categoriesDrawn) {
+                List<String> categories = Arrays.asList("RED", "YELL-ORANGE", "GREEN", "BLUE", "PURPLE");
+                List<String> backgrounds = Arrays.asList("FF0000", "FFAE00", "09FF00", "006FFF", "B426FF");
+
+                int outNo = 0;
+                for (String category : categories) {
+                    node = graph.addNode("CAT-" + category);
+                    node.setAttribute("xy", (6) * 200,
+                            (categories.size() - outNo) * Math.round(graphHeight.doubleValue() / (categories.size() + 1)));
+                    node.setAttribute("ui.label", category);
+                    node.setAttribute("ui.style", "fill-mode: plain; fill-color: #" + backgrounds.get(outNo) + ";" +
+                            "text-background-mode: plain; text-background-color: #" + backgrounds.get(outNo) + ";");
+                    outNo++;
+                }
+                categoriesDrawn = true;
+            }
         }
     }
 }

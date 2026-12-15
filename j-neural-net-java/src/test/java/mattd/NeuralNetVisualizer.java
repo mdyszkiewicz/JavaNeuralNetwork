@@ -26,7 +26,8 @@ public class NeuralNetVisualizer {
     private boolean atLeasOneLayerDone;
     private ScheduledExecutorService scheduler;
 
-    public void visualize(NeuralNetwork neuralNetwork, int updateIntervalMs){
+
+    public void visualize(NeuralNetwork neuralNetwork, int updateIntervalMs, ExtraGraphDrawer extraDrawer) {
 
         Graph graph = new SingleGraph("Neural Network");
         graph.setStrict(false);
@@ -35,7 +36,7 @@ public class NeuralNetVisualizer {
         graph.setAttribute("ui.stylesheet", "node { text-background-mode: rounded-box; text-background-color: gray; }");
         graph.setAttribute("ui.antialias");
         //graph.setAttribute("ui.stylesheet", "url('file:///somewhere/on/my/disk/stylehsheet')");
-        fillGraph(neuralNetwork, graph, assumedHeight);
+        fillGraph(neuralNetwork, graph, assumedHeight, extraDrawer);
 
         if (updateIntervalMs!=0){
             scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -48,7 +49,7 @@ public class NeuralNetVisualizer {
             Runnable updateGraph = () -> {
 
                 try {
-                    this.fillGraph(neuralNetwork,graph,assumedHeight);
+                    this.fillGraph(neuralNetwork, graph, assumedHeight, extraDrawer);
                     LOGGER.debug("Trying to update graph display");
                 } catch (Exception e) {
                     throw new RuntimeException(e);
@@ -63,7 +64,7 @@ public class NeuralNetVisualizer {
     }
 
 
-    private void fillGraph(NeuralNetwork neuralNetwork, Graph graph, Integer assumedHeight) {
+    private void fillGraph(NeuralNetwork neuralNetwork, Graph graph, Integer assumedHeight, ExtraGraphDrawer extraDrawer) {
         atLeasOneLayerDone = false;
         for (Map.Entry<Integer, List<Double>> entry : neuralNetwork.getBiasesAndInputs().entrySet()){
             int currentNeuronNo=0;
@@ -125,6 +126,11 @@ public class NeuralNetVisualizer {
             edge.setAttribute("ui.style", "arrow-shape:none; ");
             outNo++;
         }
+        extraDrawer.drawExtraStuff(neuralNetwork, graph, assumedHeight);
+    }
+
+    public interface ExtraGraphDrawer {
+        void drawExtraStuff(NeuralNetwork neuralNetwork, Graph graph, Integer graphHeight);
     }
 
     private @NonNull String decideOnTheLabeling(Double weight, Double maxWeightInThisLayer, Edge edge) {
